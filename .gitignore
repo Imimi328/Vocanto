@@ -1,0 +1,16 @@
+# Private: personal words, settings and logs
+settings.json
+*.log*
+
+# Too big for Git. They are part of the installer.
+/models/
+/runtime/
+/installer/install*
+/installer/build-files/stage/
+
+# Leftovers
+__pycache__/
+*.pyc
+*.lnk
+/build/
+.ruv-swarm/

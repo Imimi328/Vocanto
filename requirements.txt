@@ -1,0 +1,9 @@
+# Python 3.12, 64-bit Windows. The installer already contains all of this.
+faster-whisper==1.2.1
+ctranslate2==4.9.3
+numpy==2.5.5
+onnxruntime==1.32.0
+PySide6-Essentials==6.12.1
+sounddevice==0.5.6
+SoundCard==0.4.6
+pywebrtc-audio==0.2.0
