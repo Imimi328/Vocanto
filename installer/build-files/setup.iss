@@ -2,7 +2,13 @@
 #define Version Trim(FileRead(VersionFile))
 #expr FileClose(VersionFile)
 
+; "ISCC setup.iss" writes one install.exe. "ISCC /DSplit setup.iss" writes install.exe and install-1.bin, install-2.bin,
+; because GitHub only takes files under 2 GiB.
 [Setup]
+#ifdef Split
+DiskSpanning=yes
+DiskSliceSize=2000000000
+#endif
 SetupArchitecture=x64
 ; Up to 1.1 the app was called Voice Typing. This id stays the same, so those copies are updated.
 AppId=LocalVoiceTyping
@@ -21,7 +27,11 @@ DisableDirPage=no
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 MinVersion=10.0.19041
+#ifdef Split
+OutputDir=..\github
+#else
 OutputDir=..
+#endif
 OutputBaseFilename=install
 Compression=lzma2/normal
 LZMAUseSeparateProcess=yes
@@ -31,6 +41,9 @@ InfoBeforeFile=before.txt
 CloseApplications=no
 
 [InstallDelete]
+; Files from other versions, which an update may have brought
+Type: filesandordirs; Name: "{app}\app"
+Type: filesandordirs; Name: "{app}\runtime\update"
 ; The old name
 Type: files; Name: "{userprograms}\Voice Typing.lnk"
 Type: files; Name: "{userdesktop}\Voice Typing.lnk"

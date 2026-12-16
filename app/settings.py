@@ -27,6 +27,8 @@ DEFAULTS = {
     "ignore_speakers": True,
     # Turn the PC's sound down while you talk, in decibels: 6 is a little, 20 is almost silent, 0 leaves it alone.
     "lower_speakers_by": 6,
+    # Once a day, ask GitHub for a new version and install it.
+    "update_automatically": True,
     # Fix words it keeps mishearing: {"cloud code": "Claude Code"}
     "replacements": {},
 }

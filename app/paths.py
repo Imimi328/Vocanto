@@ -14,7 +14,7 @@ for name in ("tmp", "cuda", "hf"):
 os.environ["TEMP"] = os.environ["TMP"] = str(CACHE / "tmp")
 os.environ["CUDA_CACHE_PATH"] = str(CACHE / "cuda")
 os.environ["HF_HOME"] = str(CACHE / "hf")
-os.environ["HF_HUB_OFFLINE"] = "1"  # the app never goes online
+os.environ["HF_HUB_OFFLINE"] = "1"  # the speech libraries never go online
 
 
 def add_cuda_dlls():

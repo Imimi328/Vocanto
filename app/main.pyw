@@ -18,6 +18,7 @@ from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
 import dictation
 import speakers
+import updater
 from engine import Engine
 from message import Message
 from overlay import MODES, Overlay
@@ -31,7 +32,8 @@ log = logging.getLogger("app")
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 RUN_NAME = "LocalVoiceTyping"  # from before the app was called Vocanto; changing it would break updates
 APP_PATH = os.path.abspath(__file__)
-VERSION = (paths.ROOT / "app" / "VERSION").read_text().strip()  # also used by the installer
+VERSION = updater.VERSION
+QUIET_BEFORE_RESTART = 300  # seconds without dictation before an update restarts the app
 LOUDNESS = {0: "Leave as they are", 6: "A little quieter", 12: "Quieter", 20: "Almost silent"}  # decibels
 
 
@@ -87,6 +89,8 @@ class App(QObject):
     ended = Signal(object, str)
     failed = Signal(str)
     ready = Signal()
+    news = Signal(str)
+    updated = Signal(str)
 
     def __init__(self):
         super().__init__()
@@ -110,12 +114,17 @@ class App(QObject):
         self.ended.connect(self.on_ended)
         self.failed.connect(lambda m: self.tray.showMessage("Vocanto", m, QSystemTrayIcon.Warning))
         self.ready.connect(self.welcome)
+        self.news.connect(lambda m: self.tray.showMessage("Vocanto", m, self.icons[1], 8000))
+        self.updated.connect(self.on_updated)
         self.icons = mic_icon(), mic_icon(True)
         self.build_tray()
         self.idle = QTimer(self, singleShot=True, timeout=self.engine.sleep)
         self.start_idle_timer()
         self.start_hook()
         threading.Thread(target=self.load, daemon=True).start()
+        self.last_used = 0
+        self.start_again = False  # once the app has quit
+        self.updater = updater.Updater(self.settings, self.updated.emit, self.news.emit)
         if self.polisher:
             self.polisher.warm_up()
 
@@ -133,6 +142,17 @@ class App(QObject):
         if self.engine.slow:
             text += " Without a recent NVIDIA graphics card, text appears after each pause and takes a few seconds."
         self.tray.showMessage("Vocanto is ready", text, self.icons[1], 12000)
+
+    def on_updated(self, version):
+        """The new version is in place. Switch to it when nobody is dictating."""
+        self.restart_timer = QTimer(self, interval=5000, timeout=self.restart_if_quiet)
+        self.restart_timer.start()
+
+    def restart_if_quiet(self):
+        window_open = self.words_window is not None and self.words_window.isVisible()
+        if not self.session and not window_open and time.monotonic() - self.last_used > QUIET_BEFORE_RESTART:
+            self.start_again = True
+            QApplication.quit()
 
     def say_hello(self):
         self.tray.showMessage("Vocanto is already running",
@@ -207,6 +227,7 @@ class App(QObject):
         if session is not self.session:
             return
         self.session = None
+        self.last_used = time.monotonic()
         self.tell_hook(b"i")
         if error and not self.overlay.isVisible():
             self.overlay.open(self.settings["language"])
@@ -266,6 +287,10 @@ class App(QObject):
         auto = QAction("Start with Windows", m, checkable=True, checked=starts_with_windows())
         auto.toggled.connect(set_starts_with_windows)
         m.addAction(auto)
+        update = QAction("Update automatically", m, checkable=True, checked=self.settings["update_automatically"])
+        update.toggled.connect(lambda on: self.settings.put("update_automatically", on))
+        m.addAction(update)
+        m.addAction("Check for updates", self.updater.check_now)
         m.addAction("Open settings file", lambda: os.startfile(paths.SETTINGS))
         m.addSeparator()
         m.addAction(f"Vocanto {VERSION} by Emogi").setEnabled(False)
@@ -289,6 +314,8 @@ def is_there(kernel32, mutex):
 
 
 def main():
+    if "--self-test" in sys.argv:  # all parts were loaded at the top; used before switching to an update
+        return
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s: %(message)s",
                         handlers=[RotatingFileHandler(paths.LOG, maxBytes=300_000, backupCount=1, encoding="utf-8")])
     logging.getLogger("faster_whisper").setLevel(logging.WARNING)
@@ -296,6 +323,14 @@ def main():
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
     lock = kernel32.CreateMutexW(None, False, "LocalVoiceTyping")
     already_running = ctypes.get_last_error() == 183
+    after_update = "--after-update" in sys.argv
+    for _ in range(300):  # the old version is still closing
+        if not (after_update and already_running):
+            break
+        kernel32.CloseHandle(lock)
+        time.sleep(0.1)
+        lock = kernel32.CreateMutexW(None, False, "LocalVoiceTyping")
+        already_running = ctypes.get_last_error() == 183
     this_copy = hashlib.sha1(APP_PATH.lower().encode()).hexdigest()[:12]
     stop = kernel32.CreateEventW(None, True, False, f"LocalVoiceTypingQuit-{this_copy}")
     hello = kernel32.CreateEventW(None, False, False, "LocalVoiceTypingHello")
@@ -328,7 +363,10 @@ def main():
     requests = QTimer()
     requests.timeout.connect(check_requests)
     requests.start(500)
-    log.info("started")
+    log.info("started %s", VERSION)
+    if after_update:
+        app.news.emit(f"Updated to version {VERSION}.")
+        threading.Thread(target=updater.tidy_up, daemon=True).start()
     qt.exec()
     app.hook.stdin.close()
     if app.polisher and app.polisher.process:
@@ -336,6 +374,8 @@ def main():
         app.polisher.process.wait(5)
     kernel32.CloseHandle(lock)
     kernel32.CloseHandle(alive)
+    if app.start_again:
+        subprocess.Popen([python("pythonw.exe"), "-E", "-s", APP_PATH, "--after-update"], close_fds=True)
     os._exit(0)
 
 

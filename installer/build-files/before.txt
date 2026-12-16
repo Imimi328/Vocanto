@@ -11,4 +11,6 @@ WHAT IT NEEDS
 - It is fastest with an NVIDIA graphics card with 4 GB of memory or more and a current driver.
 - Without one it still works, but text appears a few seconds after each pause.
 
+Once a day it asks GitHub whether there is a new version. You can switch that off in the tray menu.
+
 While Vocanto is running, Win+H opens it instead of the Windows dictation. Quit it from the tray icon to get the Windows one back.

@@ -5,6 +5,7 @@
 - Fixed: in English mode, background noise was typed as your saved words or as "Thank you".
 - A saved word is only written if something that sounds like it was said.
 - The tray menu shows the version.
+- Updates install themselves. You can switch that off in the tray menu.
 
 ## 1.1.0
 - Short sentences are corrected after a pause, also on a busy PC. Failed corrections are tried again.

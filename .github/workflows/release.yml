@@ -1,0 +1,39 @@
+# Publishes an update whenever app/VERSION changes on main. Installed copies of Vocanto pick it up within a day.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: [app/VERSION, .github/workflows/release.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Run the tests
+        run: python -m unittest discover tests
+      - name: Publish
+        run: |
+          version=$(tr -d '\r\n ' < app/VERSION)
+          runtime=$(tr -d '\r\n ' < app/RUNTIME)
+          if gh release view "v$version" > /dev/null 2>&1; then
+            echo "v$version is already published"
+            exit 0
+          fi
+          awk -v v="## $version" '$0 == v {on = 1; next} /^## / {on = 0} on' CHANGELOG.md > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then
+            echo "::error::CHANGELOG.md has no section '## $version'"
+            exit 1
+          fi
+          git archive --format=zip --output "vocanto-update-r$runtime.zip" HEAD app
+          gh release create "v$version" "vocanto-update-r$runtime.zip" --target "$GITHUB_SHA" \
+            --title "Vocanto $version" --notes-file notes.md

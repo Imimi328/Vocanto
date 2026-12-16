@@ -6,6 +6,8 @@ settings.json
 /models/
 /runtime/
 /installer/install*
+/installer/github/
+/installer/inno/
 /installer/build-files/stage/
 
 # Leftovers

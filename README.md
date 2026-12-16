@@ -1,20 +1,39 @@
 # Vocanto
 
-**Talk instead of typing, in any Windows program.** Press Win+H and speak. It runs entirely on your PC: no account, no
-internet, and no audio is ever saved.
+**Free, offline voice typing for Windows. Press Win+H, talk, and clean text appears in any app.**
+
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
+[![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)](#install)
+[![Works offline](https://img.shields.io/badge/works-offline-2ea44f)](#privacy)
 
 ![The Vocanto popup](docs/popup.png)
 
+No account, no subscription, and it works without internet. Your voice never leaves your PC, and no audio is saved.
+
+| You say | Vocanto writes |
+|---|---|
+| "He don't know about this meeting" | He doesn't know about this meeting. |
+| "The client will come on Monday. No wait, Tuesday." | The client will come on Tuesday. |
+| "Kal main office gaya tha, so we has to do it again" | Kal main office gaya tha, so we have to do it again. |
+
+- **Corrects itself as you go.** At each pause, grammar and punctuation are fixed, including earlier sentences.
 - **English and Hinglish.** Hindi and mixed speech are written in Roman letters, the way people type it.
-- **Corrects itself as you go.** At each pause, grammar and punctuation are fixed. "Monday… no wait, Tuesday" becomes
-  "Tuesday".
 - **Knows your words.** Add names and brands, and teach it the ones it mishears.
 - **Copes with background sound.** It filters out what your speakers play and turns them down a little while you talk.
 - **Light on the graphics card.** About 2 GB while you dictate, and most of it is released when you stop.
 
+If Vocanto saves you some typing, a star helps other people find it.
+
 ## Install
 
-The first public installer is being prepared. It will be on the **Releases** page, with everything included.
+Download these three files **into the same folder**, then run `install.exe`. Nothing else is needed.
+
+1. [install.exe](https://github.com/Imimi328/Vocanto/releases/download/v1.2.0/install.exe)
+2. [install-1.bin](https://github.com/Imimi328/Vocanto/releases/download/v1.2.0/install-1.bin) (2.0 GB)
+3. [install-2.bin](https://github.com/Imimi328/Vocanto/releases/download/v1.2.0/install-2.bin) (1.3 GB)
+
+The speech models are included, which is why it is this big, and why it works without internet. After that, Vocanto keeps
+itself up to date with small downloads.
 
 Windows may say "Windows protected your PC", because the installer is not signed with a paid certificate. Choose
 **More info**, then **Run anyway**.
@@ -43,6 +62,9 @@ While it is running, Win+H opens it instead of the Windows dictation. Quit it to
 Speech is processed in memory and never written to disk. The log holds only times and character counts, never text.
 Your words and settings stay in `settings.json` in the install folder.
 
+Vocanto goes online for one thing: once a day it asks GitHub whether there is a new version. Nothing about you or what
+you said is sent. Switch it off with **Update automatically** in the tray menu.
+
 ## How it works
 
 1. [Silero VAD](https://github.com/snakers4/silero-vad) finds the speech in the microphone signal.
@@ -61,6 +83,8 @@ The models and libraries are too big for Git, so start from an installed copy:
 2. Replace the `app` folder in `%LOCALAPPDATA%\Programs\Vocanto` with the one from this repository.
 3. Start the app again.
 
+You are welcome to change it, share your own version or send improvements. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
 `requirements.txt` lists the library versions. `installer/build-files` has the scripts that make the installer
 (Inno Setup 7).
 
@@ -74,5 +98,9 @@ The models and libraries are too big for Git, so start from an installed copy:
 | [faster-whisper](https://github.com/SYSTRAN/faster-whisper), [CTranslate2](https://github.com/OpenNMT/CTranslate2), [llama.cpp](https://github.com/ggml-org/llama.cpp) | their authors | MIT |
 
 The full list is in [LICENSES.txt](installer/build-files/LICENSES.txt).
+
+## Licence
+
+The source code is under the [MIT licence](LICENSE). The included models and libraries keep their own licences.
 
 Made by Emogi.

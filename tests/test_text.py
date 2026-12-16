@@ -2,13 +2,18 @@
 
     runtime\\venv\\Scripts\\python.exe -m unittest discover tests
 """
+import hashlib
+import io
 import sys
+import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "app"))
 
+import updater  # noqa: E402
 from hinglish import natural  # noqa: E402
 from polish import faithful, one_line  # noqa: E402
 from vocab import Vocabulary  # noqa: E402
@@ -51,6 +56,39 @@ class OwnWords(unittest.TestCase):
     def test_words_nobody_said_are_not_plausible(self):
         self.assertFalse(self.words.plausible("Verilo, Thornica.", "oh wow"))
         self.assertTrue(self.words.plausible("Open Verilo.", "open verylo"))
+
+
+class Updates(unittest.TestCase):
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        updater.WORK = Path(self.folder.name) / "update"
+
+    def package(self, version="9.0.0", **extra):
+        out = io.BytesIO()
+        with zipfile.ZipFile(out, "w") as z:
+            for name, text in {"app/main.pyw": "", "app/VERSION": version, **extra}.items():
+                z.writestr(name, text)
+        return out.getvalue(), "sha256:" + hashlib.sha256(out.getvalue()).hexdigest()
+
+    def test_versions(self):
+        self.assertGreater(updater.number("v1.10.0"), updater.number("1.9.9"))
+        self.assertEqual(updater.number("nightly"), (0, 0, 0))
+
+    def test_good_package(self):
+        data, digest = self.package()
+        updater.unpack(data, digest, "9.0.0")
+        self.assertTrue((updater.WORK / "app" / "main.pyw").exists())
+
+    def test_bad_packages_are_refused(self):
+        data, digest = self.package()
+        cases = [(data + b"x", digest, "9.0.0"), (data, None, "9.0.0"), (data, digest, "9.1.0"),
+                 (*self.package(**{"app/../../evil.py": ""}), "9.0.0"), (*self.package(**{"runtime/x.dll": ""}), "9.0.0"),
+                 (*self.package(**{"app/..": ""}), "9.0.0"), (*self.package(**{"C:/evil.py": ""}), "9.0.0")]
+        for case in cases:
+            with self.assertRaises(ValueError):
+                updater.unpack(*case)
+            self.assertFalse(updater.WORK.exists())
 
 
 if __name__ == "__main__":
